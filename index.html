@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Juego de Contabilidad UNAD</title>
+    <style>
+      /* Estilos Globales y Fondo UNAD */
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        margin: 0;
+        background-color: #004b8d; /* Azul Marino UNAD */
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        color: #ffffff;
+      }
+      h2 {
+        color: #fdb913; /* Amarillo UNAD */
+        text-shadow: 1px 1px 2px #000;
+        margin-bottom: 20px;
+      }
+      p {
+        color: #f0f0f0;
+      }
+
+      /* Estilos de Puntuación y Botones Globales */
+      #scoreDisplay1 {
+        margin-bottom: 15px;
+        font-size: 1.5em;
+        font-weight: 600;
+        color: #fdb913; /* Amarillo */
+      }
+      button {
+        padding: 12px 25px;
+        background-color: #fdb913; /* Amarillo UNAD */
+        color: #004b8d; /* Texto Azul Marino */
+        border: none;
+        border-radius: 5px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background-color 0.3s, transform 0.1s;
+      }
+      button:hover {
+        background-color: #e0a30b;
+        transform: translateY(-1px);
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+
+      /* --- ESTILOS MODAL (POPUP) --- */
+      .modal {
+        display: flex;
+        position: fixed;
+        z-index: 100;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0, 0, 0, 0.8);
+        align-items: center;
+        justify-content: center;
+      }
+      .modal-content {
+        background-color: #ffffff;
+        margin: auto;
+        padding: 30px;
+        border: 5px solid #fdb913;
+        border-radius: 10px;
+        width: 80%;
+        max-width: 700px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        color: #004b8d;
+        text-align: center;
+      }
+      .modal-content h2 {
+        color: #004b8d;
+        margin-top: 0;
+        border-bottom: 2px solid #fdb913;
+        padding-bottom: 10px;
+      }
+      .modal-content p {
+        color: #333;
+      }
+      .instructions-section {
+        margin-top: 15px;
+        padding: 10px;
+        background-color: #f0f8ff;
+        border-radius: 5px;
+        text-align: left;
+      }
+      .instructions-section h3 {
+        color: #d32f2f;
+        margin-bottom: 5px;
+        font-size: 1.1em;
+      }
+      .instructions-section ul {
+        list-style-type: disc;
+        margin-left: 20px;
+        padding-left: 0;
+        color: #004b8d;
+        font-size: 0.95em;
+      }
+
+      /* --- ESTILOS NIVEL 1: CONCÉNTRESE --- */
+      #memoryGrid {
+        display: grid;
+        grid-gap: 10px;
+        width: 650px;
+        margin: 20px auto;
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .card {
+        height: 100px;
+        background-color: #004b8d;
+        border: 2px solid #fdb913;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+        text-align: center;
+        cursor: pointer;
+        perspective: 1000px;
+        transition: transform 0.6s, background-color 0.3s;
+        position: relative;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        font-size: 0.9em;
+        padding: 5px;
+      }
+      .card.face-down .content {
+        visibility: hidden;
+      }
+      .card.flipped {
+        background-color: #ffffff;
+        color: #004b8d;
+        transform: rotateY(180deg);
+        border: 2px solid #004b8d;
+      }
+      .card.flipped .content {
+        visibility: visible;
+        transform: rotateY(180deg);
+      }
+      .card.matched {
+        background-color: #4caf50;
+        color: white;
+        cursor: default;
+        box-shadow: none;
+      }
+
+      /* --- ESTILOS NIVEL 2: CONSTRUCTOR DE ESTADOS --- */
+      #gameContainer {
+        padding: 20px;
+        border-radius: 10px;
+        background-color: rgba(0, 0, 0, 0.2);
+      }
+      .estado-container {
+        border: 2px solid #fdb913;
+        background-color: #ffffff;
+        color: #004b8d;
+        padding: 15px;
+        border-radius: 8px;
+        width: 50%;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      }
+      .estado-container h3 {
+        color: #004b8d;
+        border-bottom: 2px solid #fdb913;
+        padding-bottom: 5px;
+        margin-top: 0;
+      }
+      .er-section,
+      .bg-section {
+        padding: 8px;
+        margin-bottom: 5px;
+        background-color: #f0f0f0;
+        border: 1px dashed #004b8d;
+        cursor: pointer;
+        transition: background-color 0.2s;
+      }
+      .er-section:hover,
+      .bg-section:hover {
+        background-color: #e0e0e0;
+      }
+      .er-resultado,
+      .bg-patrimonio {
+        margin-top: 15px;
+        font-weight: bold;
+        border-top: 2px solid #004b8d;
+        padding-top: 10px;
+        color: #d32f2f;
+      }
+      .data-button {
+        padding: 10px;
+        margin: 5px;
+        cursor: pointer;
+        background-color: #004b8d;
+        color: white;
+        border: none;
+        border-radius: 5px;
+      }
+      .data-button.selected {
+        background-color: #d32f2f;
+        box-shadow: 0 0 10px #d32f2f;
+      }
+      @media (max-width: 768px) {
+        
+        /* Contenedor Principal */
+        #gameContainer {
+            width: 95%; /* Ocupa casi todo el ancho de la pantalla */
+            padding: 10px;
+        }
+
+        /* Menu Principal */
+        #menuButtons {
+            flex-direction: column; /* Apila los botones verticalmente */
+            gap: 10px !important;
+            width: 100%;
+        }
+
+        /* Modal de Instrucciones */
+        .modal-content {
+            width: 95%;
+            padding: 15px;
+        }
+        
+        /* --- NIVEL 1: CONCÉNTRESE (MEMORY GRID) --- */
+        #memoryGrid {
+            width: 100%;
+            /* Cambiar la grilla de 4 columnas a 3 columnas para pantallas pequeñas */
+            grid-template-columns: repeat(3, 1fr) !important;
+            grid-gap: 5px;
+        }
+        .card {
+            height: 70px; /* Reducir altura de las cartas */
+            font-size: 0.7em; /* Reducir tamaño de fuente */
+            padding: 2px;
+            white-space: normal; /* Permitir que el texto salte de línea */
+        }
+        
+        /* --- NIVEL 2: CONSTRUCTOR DE EEFF --- */
+        /* Convertir el Flexbox de horizontal a vertical */
+        .estado-container:first-child {
+             margin-bottom: 20px; /* Añadir espacio entre los estados apilados */
+        }
+        div[style*="display: flex; gap: 20px;"] {
+            flex-direction: column; /* Apilar Estado de Resultados y Balance General */
+            gap: 15px !important;
+            width: 100% !important; /* Ocupar todo el ancho disponible */
+            margin: 10px auto !important;
+        }
+        .estado-container {
+            width: 100% !important; /* Ambos estados ocupan el 100% del ancho */
+        }
+        
+        /* Nivel 3: Quiz */
+        #quizContainer {
+             width: 100% !important;
+             padding: 15px;
+        }
+    }
+    </style>
+  </head>
+  <body>
+    <div id="instructionModal" class="modal">
+      <div class="modal-content">
+        <h2>Bienvenido al Juego de Fundamentos Contables 📚</h2>
+        <div style="margin-bottom: 20px; text-align: left; padding: 0 50px">
+          <label for="studentName">Nombre Completo:</label>
+          <input
+            type="text"
+            id="studentName"
+            placeholder="Ingresa tu nombre completo"
+            style="
+              width: 100%;
+              padding: 8px;
+              margin-bottom: 10px;
+              border-radius: 4px;
+              border: 1px solid #ccc;
+              box-sizing: border-box;
+              color: #333;
+            "
+          />
+
+          <label for="studentID">Documento de Identidad:</label>
+          <input
+            type="text"
+            id="studentID"
+            placeholder="ingresa tu número de documento sin puntos ni comas"
+            style="
+              width: 100%;
+              padding: 8px;
+              margin-bottom: 10px;
+              border-radius: 4px;
+              border: 1px solid #ccc;
+              box-sizing: border-box;
+              color: #333;
+            "
+          />
+        </div>
+        <p>
+          Este juego está diseñado para que te apropies de los conceptos clave
+          de la contabilidad, de lo simple a lo complejo.
+        </p>
+        <hr />
+        <div class="instructions-section">
+          <h3>Nivel 1: Concéntrese Contable (Conceptos)</h3>
+          <ul>
+            <li>
+              **Objetivo:** Emparejar cartas de **Conceptos** con sus
+              **Definiciones**.
+            </li>
+            <li>
+              **Mecánica:** Si coinciden, ganas **10 puntos**. Si fallas,
+              pierdes **2 puntos**.
+            </li>
+          </ul>
+        </div>
+        <div class="instructions-section">
+          <h3>Nivel 2: Constructor de Estados Financieros (Clasificación)</h3>
+          <ul>
+            <li>
+              **Objetivo:** Clasificar cuentas en Activo, Pasivo, Patrimonio,
+              Ingreso, Costo y Gasto.
+            </li>
+            <li>
+              **Mecánica:** Clasifica correctamente para ganar **10 puntos** por
+              cuenta.
+            </li>
+            <li>
+              **Validación:** El sistema verifica que la **Ecuación
+              Patrimonial** cierre. Éxito: **+50 puntos**. Error: **-25
+              puntos**.
+            </li>
+          </ul>
+        </div>
+        <div class="instructions-section">
+          <h3>
+            Nivel 3: Gestión de Gastos Personales (Clasificación Avanzada)
+          </h3>
+          <ul>
+            <li>
+              **Objetivo:** Clasificar correctamente ejemplos de **Gastos
+              Hormiga, Fantasma y Vampiro**.
+            </li>
+            <li>
+              **Puntuación:** Ganas **15 puntos** por respuesta correcta.
+              Pierdes **5 puntos** por incorrecta.
+            </li>
+          </ul>
+        </div>
+        <button onclick="closeModalAndShowMenu()">¡Empezar a Jugar!</button>
+      </div>
+    </div>
+
+    <div id="gameContainer">
+      <h2>Selecciona el Nivel a Practicar</h2>
+      <div id="menuButtons" style="display: flex; gap: 20px; margin-top: 30px">
+        <button onclick="startLevel(1)">Nivel 1: Concéntrese</button>
+        <button onclick="startLevel(2)">Nivel 2: Constructor de EEFF</button>
+        <button onclick="startLevel(3)">Nivel 3: Quiz de Gastos</button>
+      </div>
+      <div id="scoreDisplay1" style="margin-top: 20px">
+        Puntuación Global: 0
+      </div>
+    </div>
+    <script>
+      // Reemplazar todo el contenido de la etiqueta <script> con este código:
+      // --- DATOS GLOBALES DEL ESTUDIANTE Y FORMULARIO (Ejemplo de las variables que debes mantener) ---
+      let studentData = {
+        nombre: "",
+        documento: "",
+      };
+      function submitToGoogleForm() {
+        const MAX_SCORE = 245; // Máximo puntaje posible del juego: 80 (L1) + 120 (L2) + 45 (L3) = 245
+        const totalPercentage = ((score / MAX_SCORE) * 100).toFixed(2);
+
+        // Configuración del formulario (Asegúrate de que estas variables estén en tu script global)
+        const FORM_BASE =
+          "https://docs.google.com/forms/d/e/1FAIpQLScsjn4FjJ0GzGaGj22e_M2mCAIPg8nQ7ba4izl0ti-6QUxFvA/viewform?usp=pp_url";
+        const ENTRY = {
+          Nombre_Actividad: "entry.469686193",
+          Nombre_Completo: "entry.1940417174",
+          ID_Alumno: "entry.1397598336",
+          Puntaje: "entry.1028970106",
+          Maximo_Puntos: "entry.1662610210",
+          Porcentaje: "entry.139833708",
+        };
+
+        const params = new URLSearchParams();
+
+        if (studentData.nombre)
+          params.set(ENTRY.Nombre_Completo, studentData.nombre);
+        if (studentData.documento)
+          params.set(ENTRY.ID_Alumno, studentData.documento);
+
+        params.set(ENTRY.Nombre_Actividad, "Juego: Fundamentos Contables");
+        params.set(ENTRY.Puntaje, String(score));
+        params.set(ENTRY.Maximo_Puntos, String(MAX_SCORE));
+        params.set(ENTRY.Porcentaje, `${totalPercentage}%`);
+
+        const url = FORM_BASE + "&" + params.toString();
+
+        // Abrir el enlace del formulario en una nueva pestaña
+        window.open(url, "_blank");
+      }
+      // --- CONTROL DEL MODAL ---
+      function closeModalAndShowMenu() {
+        const nameInput = document.getElementById("studentName").value.trim();
+        const idInput = document.getElementById("studentID").value.trim();
+
+        if (!nameInput || !idInput) {
+          alert(
+            "Por favor, ingresa tu Nombre Completo y Documento de Identidad para empezar."
+          );
+          return;
+        }
+
+        // Almacenar datos globalmente
+        studentData.nombre = nameInput;
+        studentData.documento = idInput;
+
+        document.getElementById("instructionModal").style.display = "none";
+        showMainMenu();
+      }
+
+      // --- FUNCIONES Y VARIABLES GLOBALES ---
+      let cardsFlipped = [];
+      let score = 0;
+      let matchedPairs = 0;
+      let levelCompletionStatus = {
+        level1: false,
+        level2: false,
+        level3: false,
+      };
+      const totalPairs = 8;
+
+      // --- DATOS DEL NIVEL 1 ---
+      const CONCEPTS = [
+        { id: 1, type: "concepto", text: "Activo" },
+        {
+          id: 1,
+          type: "definicion",
+          text: "Recursos, bienes y propiedades (Beneficio Futuro).",
+        },
+        { id: 2, type: "concepto", text: "Pasivo" },
+        { id: 2, type: "definicion", text: "Obligación o deuda con terceros." },
+        { id: 3, type: "concepto", text: "Patrimonio" },
+        {
+          id: 3,
+          type: "definicion",
+          text: "Parte residual de los activos - pasivos.",
+        },
+        { id: 4, type: "concepto", text: "Costo" },
+        {
+          id: 4,
+          type: "definicion",
+          text: "Valor entregado por producir bienes (Se capitaliza).",
+        },
+        { id: 5, type: "concepto", text: "Gasto" },
+        {
+          id: 5,
+          type: "definicion",
+          text: "Disminución de valor, opera el negocio (No se recupera).",
+        },
+        { id: 6, type: "concepto", text: "E. Situación Financiera" },
+        {
+          id: 6,
+          type: "definicion",
+          text: "Estructurado por Activo, Pasivo y Patrimonio.",
+        },
+        { id: 7, type: "concepto", text: "E. Resultados Integrales" },
+        {
+          id: 7,
+          type: "definicion",
+          text: "Muestra ingresos vs. costos y gastos (Utilidad/Pérdida).",
+        },
+        { id: 8, type: "concepto", text: "NIIF" },
+        {
+          id: 8,
+          type: "definicion",
+          text: "Estándares internacionales de contabilidad (IASB).",
+        },
+      ];
+
+      // --- FUNCIÓN CENTRAL DE VERIFICACIÓN DE FINALIZACIÓN ---
+      function checkGameCompletion() {
+        const isGameComplete =
+          levelCompletionStatus.level1 &&
+          levelCompletionStatus.level2 &&
+          levelCompletionStatus.level3;
+
+        if (isGameComplete) {
+          // 1. Mostrar alerta final
+          alert(
+            `🎉 ¡JUEGO FINALIZADO COMPLETAMENTE! 🎉\n\nHas dominado todos los niveles de Contabilidad.\nTu Puntuación Final Global es: ${score}.\n\nLos resultados serán enviados al registro académico.`
+          );
+
+          // 2. ENVIAR DATOS AL FORMULARIO A Google Forms
+          submitToGoogleForm();
+
+          // 3. Reiniciar el estado
+          levelCompletionStatus = {
+            level1: false,
+            level2: false,
+            level3: false,
+          };
+          showMainMenu();
+          return true;
+        }
+        return false;
+      }
+
+      // --- FUNCIÓN DE CONTROL DE NIVELES (MENU) ---
+      // --- FUNCIÓN DE CONTROL DE NIVELES (MENU) CORREGIDA ---
+      function showMainMenu() {
+        const isL1Done = levelCompletionStatus.level1
+          ? 'disabled style="background-color: #2e7d32; color: #fff;"'
+          : "";
+        const isL2Done = levelCompletionStatus.level2
+          ? 'disabled style="background-color: #2e7d32; color: #fff;"'
+          : "";
+        const isL3Done = levelCompletionStatus.level3
+          ? 'disabled style="background-color: #2e7d32; color: #fff;"'
+          : "";
+
+        const textL1 = levelCompletionStatus.level1
+          ? "Nivel 1: COMPLETADO"
+          : "Nivel 1: Concéntrese";
+        const textL2 = levelCompletionStatus.level2
+          ? "Nivel 2: COMPLETADO"
+          : "Nivel 2: Constructor de EEFF";
+        const textL3 = levelCompletionStatus.level3
+          ? "Nivel 3: COMPLETADO"
+          : "Nivel 3: Quiz de Gastos";
+
+        document.getElementById("gameContainer").innerHTML = `
+        <h2>Selecciona el Nivel a Practicar</h2>
+        <div id="menuButtons" style="display: flex; gap: 20px; margin-top: 30px;">
+            <button onclick="startLevel(1)" ${isL1Done}>${textL1}</button>
+            <button onclick="startLevel(2)" ${isL2Done}>${textL2}</button>
+            <button onclick="startLevel(3)" ${isL3Done}>${textL3}</button>
+        </div>
+        <div id="scoreDisplay1" style="margin-top: 20px;">Puntuación Global: ${score}</div>
+    `;
+        updateScore();
+      }
+
+      // --- FUNCIÓN startLevel() CORREGIDA CON BLOQUEO LÓGICO ---
+      function startLevel(level) {
+        // 1. Verificar bloqueo lógico
+        if (level === 1 && levelCompletionStatus.level1) {
+          alert("Nivel 1 ya completado. Por favor, selecciona otro nivel.");
+          return showMainMenu();
+        }
+        if (level === 2 && levelCompletionStatus.level2) {
+          alert("Nivel 2 ya completado. Por favor, selecciona otro nivel.");
+          return showMainMenu();
+        }
+        if (level === 3 && levelCompletionStatus.level3) {
+          alert("Nivel 3 ya completado. Por favor, selecciona otro nivel.");
+          return showMainMenu();
+        }
+
+        // 2. Ejecución normal del nivel
+        cardsFlipped = [];
+        matchedPairs = 0;
+
+        if (level === 1) {
+          initLevel1();
+        } else if (level === 2) {
+          initLevel2();
+        } else if (level === 3) {
+          initLevel3();
+        } else {
+          showMainMenu();
+        }
+      }
+
+      // --- NIVEL 1: CONCÉNTRESE CONTABLE ---
+      function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [array[i], array[j]] = [array[j], array[i]];
+        }
+      }
+
+      function initLevel1() {
+        document.getElementById("gameContainer").innerHTML = `
+        <h2>Nivel 1: Concéntrese Contable</h2>
+        <div id="scoreDisplay1">Puntuación: ${score} | Pares Encontrados: 0 / ${totalPairs}</div>
+        <div id="memoryGrid"></div>
+        <button onclick="showMainMenu()" style="margin-top: 20px; margin-left: 10px; background-color: #FFFFFF;">Volver al Menú</button>
+        <button id="nextLevelBtn" style="display: none; margin-top: 20px">
+            Pasar al Nivel 2
+        </button>
+    `;
+
+        const grid = document.getElementById("memoryGrid");
+        const nextLevelBtn = document.getElementById("nextLevelBtn");
+
+        shuffle(CONCEPTS);
+
+        CONCEPTS.forEach((item) => {
+          const card = document.createElement("div");
+          card.classList.add("card", "face-down");
+          card.dataset.id = item.id;
+          card.dataset.type = item.type;
+          card.innerHTML = `<div class="content">${item.text}</div>`;
+          card.addEventListener("click", () => flipCard(card));
+          grid.appendChild(card);
+        });
+
+        nextLevelBtn.addEventListener("click", initLevel2);
+        updateScore();
+      }
+
+      function flipCard(card) {
+        if (
+          card.classList.contains("flipped") ||
+          card.classList.contains("matched") ||
+          cardsFlipped.length === 2
+        ) {
+          return;
+        }
+        card.classList.add("flipped");
+        cardsFlipped.push(card);
+
+        if (cardsFlipped.length === 2) {
+          setTimeout(checkForMatch, 1000);
+        }
+      }
+
+      function checkForMatch() {
+        const [card1, card2] = cardsFlipped;
+
+        if (card1.dataset.id === card2.dataset.id) {
+          card1.classList.add("matched");
+          card2.classList.add("matched");
+          score += 10;
+          matchedPairs++;
+
+          if (matchedPairs === totalPairs) {
+            levelCompletionStatus.level1 = true;
+            alert(
+              `¡Felicidades! Completaste el Nivel 1. Puntuación: ${score}.`
+            );
+
+            if (!checkGameCompletion()) {
+              // Si el juego NO ha terminado globalmente, volvemos al menú
+              showMainMenu();
+            }
+          }
+        } else {
+          score = Math.max(0, score - 2);
+          card1.classList.remove("flipped");
+          card2.classList.remove("flipped");
+        }
+
+        cardsFlipped = [];
+        updateScore();
+      }
+
+      // --- NIVEL 2: CONSTRUCTOR DE ESTADOS FINANCIEROS ---
+      let selectedItem = null;
+      let selectedButton = null;
+      window.placedData = {};
+
+      function selectData(item, button) {
+        if (selectedButton) {
+          selectedButton.classList.remove("selected");
+        }
+        selectedItem = item;
+        selectedButton = button;
+        button.classList.add("selected");
+      }
+
+      function dropData(container) {
+        if (!selectedItem) {
+          alert("Por favor, selecciona primero una cuenta disponible.");
+          return;
+        }
+
+        const containerType = container.dataset.type;
+
+        if (containerType !== selectedItem.type) {
+          alert("¡Incorrecto! Esta cuenta no pertenece a esta sección.");
+          score = Math.max(0, score - 5);
+        } else {
+          placedData[selectedItem.name] = {
+            value: selectedItem.value,
+            containerId: container.id,
+            type: containerType,
+          };
+          score += 10;
+
+          selectedButton.remove();
+
+          updateVisualTotals();
+        }
+
+        selectedItem = null;
+        selectedButton = null;
+        updateScore();
+      }
+
+      function updateVisualTotals() {
+        let ER_Ingreso = 0;
+        let ER_Costo = 0;
+        let ER_Gasto = 0;
+        let BG_Activo = 0;
+        let BG_Pasivo = 0;
+        let BG_PatrimonioBase = 0;
+
+        Object.values(placedData).forEach((item) => {
+          if (item.containerId.startsWith("er-")) {
+            if (item.type === "Ingreso") ER_Ingreso += item.value;
+            if (item.type === "Costo") ER_Costo += item.value;
+            if (item.type === "Gasto") ER_Gasto += item.value;
+          } else if (item.containerId.startsWith("bg-")) {
+            if (item.type === "Activo") BG_Activo += item.value;
+            if (item.type === "Pasivo") BG_Pasivo += item.value;
+            if (item.type === "Patrimonio") BG_PatrimonioBase += item.value;
+          }
+        });
+
+        const resultadoNetoParcial = ER_Ingreso + ER_Costo + ER_Gasto;
+        const PatrimonioFinalParcial =
+          BG_Pasivo + BG_PatrimonioBase + resultadoNetoParcial;
+
+        document.getElementById(
+          "er-ingresos"
+        ).textContent = `Ingresos: $${ER_Ingreso.toLocaleString()}`;
+        document.getElementById("er-costos").textContent = `Costos: $${Math.abs(
+          ER_Costo
+        ).toLocaleString()}`;
+        document.getElementById("er-gastos").textContent = `Gastos: $${Math.abs(
+          ER_Gasto
+        ).toLocaleString()}`;
+
+        document.getElementById(
+          "bg-activo"
+        ).textContent = `Activo Total: $${BG_Activo.toLocaleString()}`;
+        document.getElementById(
+          "bg-pasivo"
+        ).textContent = `Pasivo Total: $${BG_Pasivo.toLocaleString()}`;
+        document.getElementById(
+          "bg-patrimonio-base"
+        ).textContent = `Patrimonio Base: $${BG_PatrimonioBase.toLocaleString()}`;
+
+        document.getElementById(
+          "er-resultado"
+        ).textContent = `Resultado Neto: $${resultadoNetoParcial.toLocaleString()}`;
+
+        document.getElementById(
+          "bg-patrimonio"
+        ).textContent = `Pasivo + Patrimonio Final: $${PatrimonioFinalParcial.toLocaleString()}`;
+      }
+
+      function validateLevel2() {
+        if (Object.keys(placedData).length !== window.FINANCIAL_DATA.length) {
+          alert("Aún faltan cuentas por clasificar.");
+          return;
+        }
+        updateVisualTotals();
+
+        const parseCurrency = (id) => {
+          const text = document.getElementById(id).textContent;
+          let value = parseFloat(text.split("$")[1].replace(/,/g, ""));
+          if (id === "er-costos" || id === "er-gastos") {
+            return -value;
+          }
+          return value;
+        };
+
+        const ER_Ingreso = parseCurrency("er-ingresos");
+        const ER_Costo = parseCurrency("er-costos");
+        const ER_Gasto = parseCurrency("er-gastos");
+        const BG_Activo = parseCurrency("bg-activo");
+        const BG_Pasivo = parseCurrency("bg-pasivo");
+        const BG_PatrimonioBase = parseCurrency("bg-patrimonio-base");
+
+        const resultadoNeto = ER_Ingreso + ER_Costo + ER_Gasto;
+        const PatrimonioFinalCalculado =
+          BG_Pasivo + BG_PatrimonioBase + resultadoNeto;
+
+        document.getElementById(
+          "er-resultado"
+        ).textContent = `Resultado: $${resultadoNeto.toLocaleString()}`;
+        document.getElementById(
+          "bg-patrimonio"
+        ).textContent = `Pasivo + Patrimonio Final: $${PatrimonioFinalCalculado.toLocaleString()}`;
+
+        if (BG_Activo === PatrimonioFinalCalculado) {
+          score += 50;
+          levelCompletionStatus.level2 = true;
+
+          alert(
+            `¡ÉXITO en Nivel 2! La Ecuación Patrimonial Cierra Correctamente. Ganaste 50 puntos extra.`
+          );
+
+          if (!checkGameCompletion()) {
+            // Si el juego NO ha terminado globalmente, volvemos al menú
+            showMainMenu();
+          }
+        } else {
+          const penalization = 25;
+          score = Math.max(0, score - penalization);
+          alert(
+            `¡ERROR de Cierre! La Ecuación Patrimonial no cerró (Activo: $${BG_Activo.toLocaleString()} ≠ Pasivo + Patrimonio Final: $${PatrimonioFinalCalculado.toLocaleString()}). Se restan ${penalization} puntos. ¡Revisa tu clasificación!`
+          );
+        }
+        updateScore();
+      }
+
+      function initLevel2() {
+        document.getElementById("gameContainer").innerHTML = `
+        <h2>Nivel 2: Construcción de Estados Financieros</h2>
+        <p>Arrastra (simula haciendo clic) cada cuenta a la sección correcta de los estados financieros.</p>
+        <div id="financialData" style="margin-bottom: 20px;">
+            <h3>Cuentas Disponibles:</h3>
+            </div>
+        
+        <div style="display: flex; gap: 20px; width: 800px; margin: auto;">
+            <div id="estadoResultados" class="estado-container">
+                <h3>Estado de Resultados Integrales</h3>
+                <div id="er-ingresos" class="er-section" data-type="Ingreso" onclick="dropData(this)">Ingresos: 0</div>
+                <div id="er-costos" class="er-section" data-type="Costo" onclick="dropData(this)">Costos: 0</div>
+                <div id="er-gastos" class="er-section" data-type="Gasto" onclick="dropData(this)">Gastos: 0</div>
+                <div id="er-resultado" class="er-resultado">Resultado: ?</div>
+            </div>
+            
+            <div id="balanceGeneral" class="estado-container">
+                <h3>Estado de Situación Financiera</h3>
+                <div id="bg-activo" class="bg-section" data-type="Activo" onclick="dropData(this)">Activo Total: 0</div>
+                <div id="bg-pasivo" class="bg-section" data-type="Pasivo" onclick="dropData(this)">Pasivo Total: 0</div>
+                <div id="bg-patrimonio-base" class="bg-section" data-type="Patrimonio" onclick="dropData(this)">Patrimonio Base: 0</div>
+                <div id="bg-patrimonio" class="bg-patrimonio">Pasivo + Patrimonio Final: ?</div>
+            </div>
+        </div>
+        
+        <button id="validateBtn" style="margin-top: 20px;">Validar Estados y Ecuación Patrimonial</button>
+        <button onclick="showMainMenu()" style="margin-top: 20px; margin-left: 10px; background-color: #FFFFFF;">Volver al Menú</button>
+        `;
+
+        window.FINANCIAL_DATA = [
+          {
+            name: "Ingresos por Venta",
+            value: 15000,
+            type: "Ingreso",
+            target: "er",
+          },
+          {
+            name: "Costo Operativo",
+            value: -5000,
+            type: "Costo",
+            target: "er",
+          },
+          {
+            name: "Gasto Administrativo",
+            value: -2000,
+            type: "Gasto",
+            target: "er",
+          },
+          {
+            name: "Gasto por Intereses Bancarios",
+            value: -500,
+            type: "Gasto",
+            target: "er",
+          },
+          {
+            name: "Efectivo (Caja/Bancos)",
+            value: 28000,
+            type: "Activo",
+            target: "bg",
+          },
+          {
+            name: "Cuentas por Cobrar",
+            value: 4000,
+            type: "Activo",
+            target: "bg",
+          },
+          {
+            name: "Equipo de Oficina",
+            value: 5000,
+            type: "Activo",
+            target: "bg",
+          },
+          { name: "Terreno", value: 10000, type: "Activo", target: "bg" },
+          {
+            name: "Proveedores (Deuda)",
+            value: 3000,
+            type: "Pasivo",
+            target: "bg",
+          },
+          {
+            name: "Préstamos Bancarios",
+            value: 12000,
+            type: "Pasivo",
+            target: "bg",
+          },
+          {
+            name: "Capital Social Inicial",
+            value: 24500,
+            type: "Patrimonio",
+            target: "bg",
+          },
+        ];
+        window.placedData = {};
+
+        const financialDataContainer = document.getElementById("financialData");
+        window.FINANCIAL_DATA.forEach((item, index) => {
+          const btn = document.createElement("button");
+          btn.classList.add("data-button");
+          btn.textContent = `${item.name}: $${Math.abs(
+            item.value
+          ).toLocaleString()}`;
+          btn.onclick = () => selectData(item, btn);
+          financialDataContainer.appendChild(btn);
+        });
+
+        document
+          .getElementById("validateBtn")
+          .addEventListener("click", validateLevel2);
+      }
+
+      // --- NIVEL 3: GESTIÓN DE GASTOS PERSONALES ---
+      function initLevel3() {
+        document.getElementById("gameContainer").innerHTML = `
+        <h2>Nivel 3: Clasificación de Gastos Personales</h2>
+        <p>Clasifica los siguientes ejemplos de gastos para ganar el juego. (Puntuación actual: ${score})</p>
+        <div id="quizContainer" style="width: 600px; text-align: left; margin: 20px auto; color: #004B8D; background-color: #F0F0F0; padding: 20px; border-radius: 8px;">
+            </div>
+        <div id="quizResult" style="margin-top: 15px; font-weight: bold; color: #FDB913;"></div>
+        <button onclick="checkQuizResult()" style="margin-top: 20px;">Finalizar Juego</button>
+        <button onclick="showMainMenu()" style="margin-top: 20px; margin-left: 10px; background-color: #FFFFFF;">Volver al Menú</button>
+    `;
+
+        const QUIZ_DATA = [
+          {
+            q: "¿Qué tipo de gasto representa el **consumo excesivo de electricidad** por dejar dispositivos conectados?",
+            options: ["Gasto Hormiga", "Gasto Fantasma", "Gasto Vampiro"],
+            a: "Gasto Vampiro",
+          },
+          {
+            q: "¿Qué tipo de gasto representa la **suscripción a plataformas de streaming** que no utilizas regularmente?",
+            options: ["Gasto Hormiga", "Gasto Fantasma", "Gasto Vampiro"],
+            a: "Gasto Fantasma",
+          },
+          {
+            q: "¿Qué tipo de gasto representa la compra de un **café diario** en una cafetería, que se acumula con el tiempo?",
+            options: ["Gasto Hormiga", "Gasto Fantasma", "Gasto Vampiro"],
+            a: "Gasto Hormiga",
+          },
+        ];
+
+        window.QUIZ_ANSWERS = QUIZ_DATA.map((item) => item.a);
+
+        const quizContainer = document.getElementById("quizContainer");
+
+        QUIZ_DATA.forEach((item, index) => {
+          const questionDiv = document.createElement("div");
+          questionDiv.style.marginBottom = "20px";
+          questionDiv.innerHTML = `
+            <strong>${index + 1}. ${item.q}</strong><br>
+            <div id="q-options-${index}" data-answer="${item.a}">
+                ${item.options
+                  .map(
+                    (opt) =>
+                      `<input type="radio" name="q-${index}" value="${opt}" id="opt-${index}-${opt.replace(
+                        /\s/g,
+                        ""
+                      )}"> 
+                    <label for="opt-${index}-${opt.replace(
+                        /\s/g,
+                        ""
+                      )}">${opt}</label><br>`
+                  )
+                  .join("")}
+            </div>
+        `;
+          quizContainer.appendChild(questionDiv);
+        });
+      }
+
+      function checkQuizResult() {
+        let correctCount = 0;
+        let incorrectCount = 0;
+        const totalQuestions = window.QUIZ_ANSWERS.length;
+        const quizResultDiv = document.getElementById("quizResult");
+
+        for (let i = 0; i < totalQuestions; i++) {
+          const selectedOption = document.querySelector(
+            `input[name="q-${i}"]:checked`
+          );
+
+          if (
+            selectedOption &&
+            selectedOption.value === window.QUIZ_ANSWERS[i]
+          ) {
+            correctCount++;
+          } else if (selectedOption) {
+            incorrectCount++;
+          }
+        }
+
+        const scorePerCorrect = 15;
+        const penalizationPerIncorrect = 5;
+
+        const pointsGained = correctCount * scorePerCorrect;
+        const pointsLost = incorrectCount * penalizationPerIncorrect;
+
+        score += pointsGained;
+        score = Math.max(0, score - pointsLost);
+
+        quizResultDiv.innerHTML = `
+        Resultado: **${correctCount}** correctas (+${pointsGained} pts) y **${incorrectCount}** incorrectas (-${pointsLost} pts). 
+        Puntuación neta del nivel: ${pointsGained - pointsLost}.
+    `;
+
+        // -------------------------------------------------------------------
+        // ✅ PASO C: REGISTRO DE FINALIZACIÓN Y VERIFICACIÓN DE JUEGO COMPLETO
+        // -------------------------------------------------------------------
+        levelCompletionStatus.level3 = true;
+        const isGameFinished = checkGameCompletion();
+
+        updateScore();
+
+        if (!isGameFinished) {
+          // Esto solo ocurre si un nivel anterior (1 o 2) no fue marcado como completado.
+          alert(
+            `¡Nivel 3 completado! Puntuación actualizada: ${score}. Regresando al menú para completar los niveles restantes.`
+          );
+          showMainMenu();
+        }
+
+        document.querySelector(
+          'button[onclick="checkQuizResult()"]'
+        ).disabled = true;
+      }
+
+      // --- FUNCIÓN DE PUNTUACIÓN GLOBAL ---
+      function updateScore() {
+        const scoreDisplay1 = document.getElementById("scoreDisplay1");
+        if (scoreDisplay1) {
+          // Actualiza la visualización dentro del contenedor del juego actual
+          scoreDisplay1.textContent = `Puntuación: ${score} | Pares Encontrados: ${matchedPairs} / ${totalPairs}`;
+        } else {
+          // Si no estamos en Nivel 1, actualiza el marcador global en el menú
+          const globalScore = document.getElementById("scoreDisplay1");
+          if (globalScore)
+            globalScore.textContent = `Puntuación Global: ${score}`;
+        }
+      }
+    </script>
+  </body>
+</html>
